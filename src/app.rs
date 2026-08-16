@@ -29,14 +29,25 @@ pub(crate) fn run() {
         cx.set_global(GlobalShortcut::new().expect("Alt+N を登録できませんでした"));
         #[cfg(target_os = "windows")]
         cx.set_global(TrayIndicator::new().expect("通知領域のアイコンを作成できませんでした"));
+        #[cfg(target_os = "windows")]
+        if std::env::args_os().any(|argument| argument == "--clipboard-viewer") {
+            crate::clipboard_viewer::open(cx);
+        }
 
         cx.spawn(async move |cx| {
             loop {
                 Timer::after(Duration::from_millis(30)).await;
                 #[cfg(target_os = "windows")]
-                if crate::tray::exit_requested() {
-                    let _ = cx.update(|cx| cx.quit());
-                    break;
+                if let Some(action) = crate::tray::take_action() {
+                    match action {
+                        crate::tray::TrayAction::ShowClipboard => {
+                            let _ = cx.update(crate::clipboard_viewer::open);
+                        }
+                        crate::tray::TrayAction::Exit => {
+                            let _ = cx.update(|cx| cx.quit());
+                            break;
+                        }
+                    }
                 }
 
                 #[cfg(target_os = "windows")]

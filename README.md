@@ -7,6 +7,8 @@ Rust、[GPUI](https://www.gpui.rs/)、[`vrchat_osc`](https://github.com/minetake
 - どのアプリを操作中でも `Alt + N` で入力欄の表示・非表示を切り替え
 - 起動中はWindowsの通知領域に常駐アイコンを表示
 - 通知領域アイコンの右クリックメニューからアプリを終了
+- 通知領域からクリップボードのUnicode列・CF_HTML生データを確認
+- CF_UNICODETEXTをエスケープ表記で編集し、`\r`・`\n`・`\t`・`\0`・`\u{XXXX}`などを直接挿入
 - マウスのあるディスプレイ中央に表示し、自動で入力欄へフォーカス
 - `Enter` でVRChatのチャットボックスへ即時送信
 - `Esc` で入力内容を消して非表示（`Alt + N` で閉じた場合は入力内容を保持）
@@ -28,6 +30,7 @@ OSCはVRChatの標準受信先 `127.0.0.1:9000` に送信します。
 - `src/main.rs` — エントリーポイント
 - `src/app.rs` — GPUIの起動、テーマ、グローバルホットキー
 - `src/hotkey.rs` — Altを保持した再押下にも対応するWindowsキーフック
+- `src/clipboard_viewer.rs` — クリップボード形式・Unicode・生バイトの診断ビューアー
 - `src/overlay.rs` — 入力UI、表示状態、送信操作
 - `src/osc.rs` — VRChat OSCクライアントと送信処理
 - `src/platform.rs` — ウィンドウ表示・配置などのWindows連携
@@ -47,6 +50,14 @@ cargo run
 ```powershell
 cargo build --release
 ```
+
+クリップボードビューアーを直接開いて起動する場合：
+
+```powershell
+vrc-chat-overlay.exe --clipboard-viewer
+```
+
+ビューアー上部の編集欄では、通常の文字に加えて `\r` などのエスケープ表記を使用できます。「クリップボードへ書き込み」を押すと実際の制御文字へ変換し、WindowsのCF_UNICODETEXTとして保存します。この操作ではCF_HTMLなど、CF_UNICODETEXT以外の既存形式は削除されます。
 
 生成物は `target\release\vrc-chat-overlay.exe` です。リリースビルドではコンソールウィンドウを表示しません。
 

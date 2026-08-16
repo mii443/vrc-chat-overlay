@@ -34,7 +34,7 @@ impl OscSender {
 
         let packet = OscPacket::Message(OscMessage {
             addr: CHATBOX_ADDRESS.to_owned(),
-            args: vec![OscType::String(message), OscType::Bool(true)],
+            args: vec![OscType::String(message), OscType::Bool(true), OscType::Bool(true)],
         });
 
         client

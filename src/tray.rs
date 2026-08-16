@@ -5,7 +5,13 @@ use tray_icon::{
 };
 
 const ICON_SIZE: u32 = 32;
+const CLIPBOARD_MENU_ID: &str = "vrc-chat-overlay-clipboard";
 const EXIT_MENU_ID: &str = "vrc-chat-overlay-exit";
+
+pub(crate) enum TrayAction {
+    ShowClipboard,
+    Exit,
+}
 
 pub(crate) struct TrayIndicator {
     _icon: TrayIcon,
@@ -15,8 +21,10 @@ impl Global for TrayIndicator {}
 
 impl TrayIndicator {
     pub(crate) fn new() -> anyhow::Result<Self> {
+        let clipboard_item =
+            MenuItem::with_id(CLIPBOARD_MENU_ID, "クリップボードを確認", true, None);
         let exit_item = MenuItem::with_id(EXIT_MENU_ID, "終了", true, None);
-        let menu = Menu::with_items(&[&exit_item])?;
+        let menu = Menu::with_items(&[&clipboard_item, &exit_item])?;
         let icon = Icon::from_rgba(icon_pixels(), ICON_SIZE, ICON_SIZE)?;
         let icon = TrayIconBuilder::new()
             .with_tooltip("VRC Chat Overlay — Alt+N")
@@ -29,12 +37,16 @@ impl TrayIndicator {
     }
 }
 
-pub(crate) fn exit_requested() -> bool {
-    let mut requested = false;
+pub(crate) fn take_action() -> Option<TrayAction> {
+    let mut action = None;
     while let Ok(event) = MenuEvent::receiver().try_recv() {
-        requested |= event.id().0 == EXIT_MENU_ID;
+        action = match event.id().0.as_str() {
+            CLIPBOARD_MENU_ID => Some(TrayAction::ShowClipboard),
+            EXIT_MENU_ID => Some(TrayAction::Exit),
+            _ => action,
+        };
     }
-    requested
+    action
 }
 
 fn icon_pixels() -> Vec<u8> {
